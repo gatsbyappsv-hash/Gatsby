@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cómo funciona — Gatsby</title>
+    <meta
+      name="description"
+      content="Cómo lee Gatsby los avisos bancarios en tu teléfono, qué permiso pide a Gmail, modo Enséñame, quincenas y Dashboard."
+    />
+    <meta name="theme-color" content="#2F5BEA" />
+    <meta property="og:image" content="https://gatsbyappsv-hash.github.io/Gatsby/assets/og-image.png" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+    <link rel="alternate" hreflang="es" href="https://gatsbyappsv-hash.github.io/Gatsby/como-funciona.html" />
+    <link rel="alternate" hreflang="en" href="https://gatsbyappsv-hash.github.io/Gatsby/en/como-funciona.html" />
+    <link rel="stylesheet" href="./assets/site.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand-link" href="./index.html">
+          <img class="brand-logo" src="./assets/favicon.svg" alt="Ícono de Gatsby" width="32" height="32" />
+          <span class="brand-name">GATSBY</span>
+        </a>
+        <nav class="site-nav" aria-label="Navegación principal">
+          <a href="./index.html">Inicio</a>
+          <a href="./como-funciona.html" aria-current="page">Cómo funciona</a>
+          <a href="./soporte.html">Soporte</a>
+          <a href="./privacidad.html">Privacidad</a>
+          <a href="./terminos.html">Términos</a>
+          <a class="lang-switch" href="./en/como-funciona.html" hreflang="en">English</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <section class="card">
+        <h1>Cómo funciona Gatsby</h1>
+        <p>Gatsby registra tus gastos manualmente en pocos toques o leyendo localmente los avisos de compra que llegan a tu Gmail.</p>
+      </section>
+
+      <section class="card">
+        <h2>1. Lectura local de avisos bancarios</h2>
+        <p>
+          Cuando conectas una cuenta de Gmail (hasta 3 cuentas), Gatsby consulta únicamente los remitentes de los bancos que tú activaste en <strong>Tus bancos</strong>.
+        </p>
+        <p>
+          De cada aviso aprobado extrae monto, comercio, fecha y últimos 4 dígitos de la tarjeta directamente en tu teléfono. Nunca guarda el cuerpo del correo, adjuntos PDF ni nombres de personas.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>2. Qué permiso pide y qué nunca hace</h2>
+        <div class="grid-3">
+          <div class="sunken">
+            <h3>Solo lectura</h3>
+            <p class="muted">Pide únicamente el permiso de solo lectura de Gmail (<code>gmail.readonly</code>).</p>
+          </div>
+          <div class="sunken">
+            <h3>Nunca borra nada</h3>
+            <p class="muted">Ocultar promociones o spam solo los oculta dentro de Gatsby. Tu Gmail permanece intacto.</p>
+          </div>
+          <div class="sunken">
+            <h3>Sin nube propia</h3>
+            <p class="muted">Tus finanzas se guardan en la base local del teléfono. Puedes exportar un respaldo cuando quieras.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>3. Modo Enséñame y correos ignorados</h2>
+        <p>
+          Si un banco cambia el formato de sus correos o agregas un banco nuevo, abre <strong>Enséñame</strong>, elige un correo de muestra y toca el monto, el comercio, la fecha y los últimos 4 dígitos. Gatsby guarda esa plantilla localmente.
+        </p>
+        <p>
+          Para promociones o inicios de sesión, usa la selección múltiple o <strong>Spam y ocultar</strong>. Gatsby recuerda el patrón y nunca oculta silenciosamente una compra aprobada real.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>4. Periodos configurables y Dashboard</h2>
+        <p>
+          Trabaja en modo <strong>Quincenal</strong> (por defecto del 1 al 15 y del 16 al último día real de cada mes, incluyendo febrero de 28 o 29 días) o <strong>Mensual</strong>, con días de inicio editables.
+        </p>
+        <p>
+          En el <strong>Dashboard</strong>, desliza horizontalmente para recorrer 6 gráficas pixel art: gasto diario, categorías, ingresos y ahorro, tendencia, comercios principales y gasto por tarjeta.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <span>Gatsby · <a href="mailto:gatsby.app.sv@gmail.com">gatsby.app.sv@gmail.com</a></span>
+        <div class="footer-links">
+          <a href="./index.html">Inicio</a>
+          <a href="./soporte.html">Soporte</a>
+          <a href="./privacidad.html">Privacidad</a>
+          <a href="./terminos.html">Términos</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

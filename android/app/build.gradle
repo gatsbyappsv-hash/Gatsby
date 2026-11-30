@@ -1,0 +1,126 @@
+apply plugin: 'com.android.application'
+
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+def versionProps = new Properties()
+def versionPropsFile = rootProject.file('version.properties')
+if (versionPropsFile.exists()) {
+    versionPropsFile.withInputStream { versionProps.load(it) }
+}
+def appVersionCode = (project.findProperty('GATSBY_VERSION_CODE') ?: versionProps.getProperty('versionCode') ?: '2').toString().trim().toInteger()
+def appVersionName = (project.findProperty('GATSBY_VERSION_NAME') ?: versionProps.getProperty('versionName') ?: '1.1.0').toString().trim()
+
+def releaseStoreFile = (keystoreProps.getProperty('storeFile') ?: project.findProperty('GATSBY_KEYSTORE_FILE') ?: System.getenv('GATSBY_KEYSTORE_FILE') ?: '').toString().trim()
+def releaseKeyAlias = (keystoreProps.getProperty('keyAlias') ?: project.findProperty('GATSBY_KEY_ALIAS') ?: System.getenv('GATSBY_KEY_ALIAS') ?: 'budgie').toString().trim()
+def releaseStorePassword = (keystoreProps.getProperty('storePassword') ?: project.findProperty('GATSBY_STORE_PASSWORD') ?: System.getenv('GATSBY_STORE_PASSWORD') ?: '').toString()
+def releaseKeyPassword = (keystoreProps.getProperty('keyPassword') ?: project.findProperty('GATSBY_KEY_PASSWORD') ?: System.getenv('GATSBY_KEY_PASSWORD') ?: releaseStorePassword).toString()
+def gatsbyGoogleClientId = (project.findProperty('GATSBY_GOOGLE_CLIENT_ID') ?: System.getenv('GATSBY_GOOGLE_CLIENT_ID') ?: '').toString()
+
+android {
+    namespace "sv.personal.nombreapp"
+    compileSdk rootProject.ext.compileSdkVersion
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    defaultConfig {
+        applicationId "sv.personal.nombreapp"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode appVersionCode
+        versionName appVersionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField "String", "GOOGLE_CLIENT_ID", "\"${gatsbyGoogleClientId.replace('"', '\\"')}\""
+        aaptOptions {
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (releaseStoreFile) {
+                storeFile file(releaseStoreFile)
+            }
+            storePassword releaseStorePassword
+            keyAlias releaseKeyAlias
+            keyPassword releaseKeyPassword
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.release
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def buildingApkOrBundle = taskGraph.allTasks.any { t ->
+        t.project.path == ':app' && (
+            t.name.startsWith('assemble') ||
+            t.name == 'bundleDebug' ||
+            t.name == 'bundleRelease' ||
+            t.name == 'packageDebug' ||
+            t.name == 'packageRelease'
+        )
+    }
+    if (buildingApkOrBundle) {
+        if (!releaseStoreFile || !file(releaseStoreFile).exists()) {
+            throw new GradleException(
+                "No se encontró la llave de firma en: ${releaseStoreFile ?: '(sin configurar)'}. " +
+                "Verifica android/keystore.properties (ignorado por Git)."
+            )
+        }
+        if (!releaseStorePassword || !releaseKeyPassword) {
+            throw new GradleException(
+                "Faltan contraseñas de firma en android/keystore.properties."
+            )
+        }
+    }
+}
+
+repositories {
+    flatDir {
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.biometric:biometric:1.1.0"
+    implementation "androidx.security:security-crypto:1.1.0-alpha06"
+    implementation "androidx.work:work-runtime:2.9.0"
+    implementation "com.google.android.gms:play-services-auth:21.5.1"
+    implementation "androidx.credentials:credentials:1.3.0"
+    implementation "androidx.credentials:credentials-play-services-auth:1.3.0"
+    implementation "com.google.android.libraries.identity.googleid:googleid:1.1.1"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

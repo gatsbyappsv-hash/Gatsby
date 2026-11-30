@@ -1,0 +1,46 @@
+/* ==========================================================================
+   Tokens centralizados — Estilo "Retro azul" (Gatsby)
+   Un solo acento azul, bordes de 1px, esquinas de 4px, sin sombras pesadas.
+   Fuentes empaquetadas localmente (sin CDN): Pixelify Sans 700 + Inter 400/600.
+   ========================================================================== */
+
+:root {
+  /* Superficies y fondo */
+  --ra-bg: #f0f0f0;
+  --ra-scanline: #e6e6e6;
+  --ra-surface: #edebe4;
+  --ra-white: #ffffff;
+
+  /* Tinta y texto (contraste >= 4.5:1) */
+  --ra-ink: #111111;
+  --ra-text: #1b1b1b;
+  --ra-text-secondary: #444444;
+  --ra-text-on-accent: #ffffff;
+
+  /* Neutros internos */
+  --ra-gray-inset: #a0a0a0;
+  --ra-track: #dcdcdc;
+
+  /* Acento único: azul retro */
+  --ra-accent: #0078d7;
+  --ra-btn-bg: #0068c0;
+  --ra-btn-border: #003a70;
+  --ra-btn-light: #5aa9ec;
+  --ra-btn-shadow: #00457f;
+
+  /* Alerta única: presupuesto excedido */
+  --ra-alert-red: #e81123;
+  --ra-alert-border: #8a0a14;
+
+  /* Tipografía local */
+  --ra-font-display: 'Pixelify Sans', ui-monospace, 'Courier New', monospace;
+  --ra-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* Geometría y espaciado */
+  --ra-border: 1px solid var(--ra-ink);
+  --ra-radius: 4px;
+  --ra-radius-bar: 7px;
+  --ra-topbar-h: 60px;
+  --ra-nav-h: 76px;
+  --ra-touch-min: 48px;
+}

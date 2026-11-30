@@ -1,0 +1,37 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+coverage/
+.DS_Store
+*.log
+
+# Android build & local machine config
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/**/build/
+android/local.properties
+local.properties
+.idea/
+
+# Keystores, signing secrets & env files (NEVER commit)
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+android/keystore.properties
+.env
+.env.*
+
+# Local scratch, legacy release & transition outputs
+release/
+release-test-*/
+transition/
+
+# Local continuity guides, prompts & real user captures
+*guia_y_prompt*.md
+*prompt*.md
+capturas-reales/
+real-screenshots/

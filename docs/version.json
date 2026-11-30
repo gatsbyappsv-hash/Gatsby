@@ -1,0 +1,19 @@
+{
+  "versionCode": 7,
+  "versionName": "1.2.0",
+  "apkUrl": "https://gatsbyappsv-hash.github.io/Gatsby/gatsby-v1.2.0.apk",
+  "sha256": "d663a6df42f72fab5805216fe753e2397a42577e94a172631f66e63049a0a357",
+  "minVersionCode": 1,
+  "notas": {
+    "es": [
+      "Nuevo nombre e ícono: Gatsby",
+      "Dashboard por deslizamiento horizontal",
+      "Sitio web oficial y mejoras de privacidad"
+    ],
+    "en": [
+      "New name and icon: Gatsby",
+      "Swipe-only Dashboard carousel",
+      "Official website and privacy improvements"
+    ]
+  }
+}

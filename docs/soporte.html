@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Soporte — Gatsby</title>
+    <meta
+      name="description"
+      content="Preguntas frecuentes de Gatsby: pantalla de verificación de Google, actualizaciones, desconectar Gmail y contacto."
+    />
+    <meta name="theme-color" content="#2F5BEA" />
+    <meta property="og:image" content="https://gatsbyappsv-hash.github.io/Gatsby/assets/og-image.png" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+    <link rel="alternate" hreflang="es" href="https://gatsbyappsv-hash.github.io/Gatsby/soporte.html" />
+    <link rel="alternate" hreflang="en" href="https://gatsbyappsv-hash.github.io/Gatsby/en/soporte.html" />
+    <link rel="stylesheet" href="./assets/site.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand-link" href="./index.html">
+          <img class="brand-logo" src="./assets/favicon.svg" alt="Ícono de Gatsby" width="32" height="32" />
+          <span class="brand-name">GATSBY</span>
+        </a>
+        <nav class="site-nav" aria-label="Navegación principal">
+          <a href="./index.html">Inicio</a>
+          <a href="./como-funciona.html">Cómo funciona</a>
+          <a href="./soporte.html" aria-current="page">Soporte</a>
+          <a href="./privacidad.html">Privacidad</a>
+          <a href="./terminos.html">Términos</a>
+          <a class="lang-switch" href="./en/soporte.html" hreflang="en">English</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <section class="card">
+        <h1>Soporte y preguntas frecuentes</h1>
+        <p>Respuestas rápidas sobre instalación, Gmail y lectura de bancos.</p>
+
+        <details class="faq-item" open>
+          <summary>¿Por qué aparece "Google no ha verificado esta app"?</summary>
+          <p>
+            Gatsby es una app personal independiente que pide permiso de solo lectura de Gmail sin pasar por una auditoría comercial anual de Google. Para continuar:
+          </p>
+          <div class="guide-box" style="margin-top:8px">
+            <span>1. Toca Avanzado.</span>
+            <span>2. Toca Ir a Gatsby (no seguro).</span>
+            <span>3. Toca Permitir.</span>
+          </div>
+          <p class="muted">Tus correos se leen únicamente en tu teléfono y nunca se envían a ningún servidor.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>¿Cómo actualizo Gatsby a una versión nueva?</summary>
+          <p>
+            La app te avisa cuando hay una versión disponible, o puedes ir a <strong>Configuración → Buscar actualización</strong>. También puedes descargar el APK más reciente desde la <a href="./index.html">portada</a> e instalarlo encima sin perder tus datos.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>¿Cómo desconecto una cuenta de Gmail y revoco el acceso?</summary>
+          <p>
+            1) En Gatsby ve a <strong>Configuración</strong> y toca <strong>Desconectar</strong> junto a la cuenta (puedes elegir conservar o borrar los gastos importados).<br />
+            2) Si además deseas revocar el permiso desde tu cuenta de Google, entra en tu cuenta de Google → <strong>Seguridad</strong> → <strong>Tus conexiones con apps y servicios de terceros</strong> → busca <strong>Gatsby</strong> y quita el acceso.
+          </p>
+        </details>
+
+        <details class="faq-item">
+          <summary>¿Qué hago si un banco no se lee automáticamente?</summary>
+          <p>
+            Abre <strong>Más → Tus bancos</strong>, verifica que el banco esté marcado (o agrégalo con su correo o dominio remitente) y abre <strong>Más opciones → Enséñame</strong> para señalar el monto, el comercio, la fecha y los últimos 4 dígitos en un correo de muestra.
+          </p>
+        </details>
+      </section>
+
+      <section class="card">
+        <h2>Contacto</h2>
+        <p>
+          ¿Encontraste un problema o necesitas ayuda? Escribe al desarrollador de Gatsby:
+        </p>
+        <p>
+          <a class="btn-pixel btn-secondary" href="mailto:gatsby.app.sv@gmail.com">gatsby.app.sv@gmail.com</a>
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <span>Gatsby · <a href="mailto:gatsby.app.sv@gmail.com">gatsby.app.sv@gmail.com</a></span>
+        <div class="footer-links">
+          <a href="./index.html">Inicio</a>
+          <a href="./como-funciona.html">Cómo funciona</a>
+          <a href="./privacidad.html">Privacidad</a>
+          <a href="./terminos.html">Términos</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

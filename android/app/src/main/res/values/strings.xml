@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Gatsby</string>
+    <string name="title_activity_main">Gatsby</string>
+    <string name="package_name">sv.personal.nombreapp</string>
+    <string name="custom_url_scheme">sv.personal.nombreapp</string>
+</resources>
