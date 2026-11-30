@@ -282,10 +282,16 @@ export interface AppSettings {
   pinEnabled: boolean;
   pinHash: string | null;
   pinSalt: string | null;
+  pinFailedAttempts?: number;
+  pinLockoutUntilMs?: number | null;
   biometricEnabled: boolean;
   hideInRecents: boolean;
   backupReminderEnabled: boolean;
   lastBackupAt: string | null;
+  /** Estado de la guía de bienvenida (v1.3.0). Sin valor en usuarios existentes para migración sin fricción. */
+  onboardingCompleted?: boolean;
+  onboardingStep?: number;
+  onboardingOptionalPromptDismissed?: boolean;
   /** Lista de hasta 3 cuentas de Gmail conectadas, cada una con su estado propio. */
   gmailAccounts?: ConnectedGmailAccount[];
   /** Campos heredados mantenidos por compatibilidad con respaldos anteriores. */

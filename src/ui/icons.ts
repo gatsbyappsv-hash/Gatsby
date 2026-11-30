@@ -26,6 +26,8 @@ export type PixelIconName =
   | 'info'
   | 'question'
   | 'error'
+  | 'chevron-down'
+  | 'clock'
   | 'cat-comida'
   | 'cat-supermercado'
   | 'cat-transporte'
@@ -271,6 +273,27 @@ const ICON_RECTS: Record<PixelIconName, string> = {
     <rect x="3" y="11" width="2" height="2"/>
   `,
 
+  'chevron-down': `
+    <rect x="2" y="5" width="2" height="2"/>
+    <rect x="4" y="7" width="2" height="2"/>
+    <rect x="6" y="9" width="4" height="2"/>
+    <rect x="10" y="7" width="2" height="2"/>
+    <rect x="12" y="5" width="2" height="2"/>
+  `,
+
+  clock: `
+    <rect x="5" y="1" width="6" height="2"/>
+    <rect x="3" y="3" width="2" height="2"/>
+    <rect x="11" y="3" width="2" height="2"/>
+    <rect x="1" y="5" width="2" height="6"/>
+    <rect x="13" y="5" width="2" height="6"/>
+    <rect x="3" y="11" width="2" height="2"/>
+    <rect x="11" y="11" width="2" height="2"/>
+    <rect x="5" y="13" width="6" height="2"/>
+    <rect x="7" y="4" width="2" height="5"/>
+    <rect x="9" y="7" width="3" height="2"/>
+  `,
+
   // --- Categorías (16x16 currentColor) ---
   'cat-comida': `
     <rect x="3" y="2" width="1" height="5"/>
@@ -321,9 +344,18 @@ const ICON_RECTS: Record<PixelIconName, string> = {
     <rect x="7" y="3" width="2" height="10"/>
     <rect x="12" y="3" width="2" height="10"/>
   `,
+  // Control de videojuegos / Ocio (100% currentColor, funciona en fondos claros y oscuros)
   'cat-ocio': `
-    <rect x="2" y="5" width="12" height="7"/>
-    <rect x="5" y="3" width="6" height="2"/>
+    <rect x="3" y="3" width="10" height="2"/>
+    <rect x="1" y="5" width="2" height="7"/>
+    <rect x="13" y="5" width="2" height="7"/>
+    <rect x="3" y="10" width="3" height="2"/>
+    <rect x="10" y="10" width="3" height="2"/>
+    <rect x="6" y="9" width="4" height="2"/>
+    <rect x="4" y="6" width="1" height="3"/>
+    <rect x="3" y="7" width="3" height="1"/>
+    <rect x="10" y="6" width="2" height="1"/>
+    <rect x="11" y="8" width="2" height="1"/>
   `,
   'cat-hogar': `
     <rect x="7" y="2" width="2" height="2"/>
@@ -334,17 +366,23 @@ const ICON_RECTS: Record<PixelIconName, string> = {
     <rect x="3" y="13" width="10" height="1"/>
     <rect x="7" y="10" width="2" height="4"/>
   `,
+  // Alcancía / Ahorro
   'cat-ahorro': `
-    <rect x="4" y="3" width="8" height="2"/>
-    <rect x="4" y="11" width="8" height="2"/>
-    <rect x="4" y="3" width="2" height="10"/>
-    <rect x="10" y="3" width="2" height="10"/>
-    <rect x="7" y="6" width="2" height="4"/>
+    <rect x="6" y="1" width="4" height="2"/>
+    <rect x="4" y="4" width="8" height="2"/>
+    <rect x="2" y="6" width="12" height="6"/>
+    <rect x="14" y="8" width="1" height="2"/>
+    <rect x="4" y="12" width="2" height="2"/>
+    <rect x="10" y="12" width="2" height="2"/>
   `,
+  // Moneda con flecha arriba / Ingresos
   'cat-ingresos': `
-    <rect x="7" y="2" width="2" height="12"/>
-    <rect x="5" y="4" width="6" height="2"/>
-    <rect x="3" y="6" width="10" height="2"/>
+    <rect x="7" y="1" width="2" height="2"/>
+    <rect x="5" y="3" width="6" height="2"/>
+    <rect x="3" y="5" width="3" height="2"/>
+    <rect x="10" y="5" width="3" height="2"/>
+    <rect x="7" y="5" width="2" height="6"/>
+    <rect x="2" y="12" width="12" height="3"/>
   `,
   'cat-otros': `
     <rect x="2" y="2" width="5" height="5"/>

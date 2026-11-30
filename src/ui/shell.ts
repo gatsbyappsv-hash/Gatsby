@@ -1,10 +1,18 @@
 import { APP_CONFIG } from '../config/appConfig';
+import { appBackStack } from '../domain/backStack';
 import { getConnectedGmailAccounts } from '../domain/gmailAccounts';
+import { evaluateOnboardingEntry, hasConfiguredPin } from '../domain/onboarding';
 import { getNowIsoElSalvador } from '../domain/payPeriod';
 import { resolvePetId, type PetId } from '../domain/pets';
+import { appSessionLock } from '../domain/sessionLock';
 import { initLocaleFromSettings, tr } from '../i18n/i18n';
 import type { MessageKey } from '../i18n/messages';
 import type { IFinanceStore } from '../repositories/interfaces';
+import {
+  minimizeAppSafely,
+  subscribeAppStateChanges,
+  subscribeNativeBackButton,
+} from '../services/appLifecycle';
 import { checkForAppUpdate } from '../services/appUpdateService';
 import { flushPendingFeedback } from '../services/feedbackService';
 import { ensureBackgroundSyncScheduled } from '../services/gmailAuthService';
@@ -15,6 +23,7 @@ import {
 import { applyHideInRecents } from '../services/nativeBridge';
 import { soundService } from '../services/soundService';
 import {
+  closeAnyOpenCategoryDropdown,
   maybeShowFirstTimePetHint,
   openPetPickerSheet,
   renderBoton,
@@ -24,7 +33,9 @@ import {
 } from './components/index';
 import { escapeHtml } from './dom';
 import { renderPixelIcon } from './icons';
-import { showPinLockScreen } from './lockScreen';
+import { InactivityWarningOverlay } from './inactivityScreen';
+import { isPinLockScreenOpen, showPinLockScreen } from './lockScreen';
+import { showOnboardingGuide } from './onboardingView';
 import { showAppUpdatePrompt } from './updateModal';
 import {
   type AppController,
@@ -58,6 +69,13 @@ export class RetroAzulApp implements AppController {
   private navStack: WindowId[] = ['resumen'];
   private editingTxId: string | null = null;
   private privacyCurtainEl: HTMLElement | null = null;
+  private backToastEl: HTMLElement | null = null;
+  private backToastTimer: number | null = null;
+  private inactivityOverlay = new InactivityWarningOverlay();
+  private inactivityPollTimer: number | null = null;
+  private ignoreNextPopstate = false;
+  private lastTransitionDirection: 'none' | 'back' = 'none';
+  private lockPromise: Promise<void> | null = null;
 
   constructor(root: HTMLElement, store: IFinanceStore) {
     this.root = root;
@@ -69,6 +87,10 @@ export class RetroAzulApp implements AppController {
     await this.store.init();
     await this.loadSnapshot();
     initLocaleFromSettings(this.snapshot.settings.language);
+
+    let devPreviewOverlay: 'none' | 'inactivity' | 'lock' | 'guide' = 'none';
+    let devGuideStep = 0;
+    let devSkipColdStartLock = false;
 
     if (import.meta.env.DEV && typeof window !== 'undefined') {
       (window as unknown as Record<string, unknown>).__gatsbyDev = {
@@ -85,11 +107,18 @@ export class RetroAzulApp implements AppController {
       };
       if (window.location.search.includes('devPreview=')) {
         const mod = await import('./devPreviewHelper');
-        const targetScreen = await mod.applyDevPreviewParams(this.store);
+        const previewRes = await mod.applyDevPreviewParams(this.store);
         await this.loadSnapshot();
         initLocaleFromSettings(this.snapshot.settings.language);
-        if (targetScreen) {
-          this.navStack = ROOT_TABS.has(targetScreen) ? [targetScreen] : ['menu', targetScreen];
+        if (previewRes) {
+          if (previewRes.screen) {
+            this.navStack = ROOT_TABS.has(previewRes.screen)
+              ? [previewRes.screen]
+              : ['menu', previewRes.screen];
+          }
+          devPreviewOverlay = previewRes.overlay ?? 'none';
+          devGuideStep = previewRes.guideStep ?? 0;
+          devSkipColdStartLock = window.location.search.includes('devPreview=change_pin');
         }
       }
     }
@@ -99,15 +128,262 @@ export class RetroAzulApp implements AppController {
     this.setupWebPrivacyCurtain();
     this.setupOnlineListeners();
     this.setupPetPickerDelegation();
+    this.setupBackNavigation();
+    this.setupSessionSecurityListeners();
 
-    if (this.snapshot.settings.pinEnabled && this.snapshot.settings.pinHash) {
-      await showPinLockScreen(this.snapshot.settings);
+    const onboardingEntry = evaluateOnboardingEntry(this.snapshot);
+    const hasPin = hasConfiguredPin(this.snapshot.settings);
+    appSessionLock.setLockEnabled(hasPin);
+
+    // En modo devPreview específico podemos abrir directo la pantalla solicitada para capturas
+    if (devPreviewOverlay === 'inactivity') {
+      this.render();
+      this.showInactivityWarningForPreview();
+      return;
+    }
+    if (devPreviewOverlay === 'lock') {
+      this.render();
+      void this.triggerLockScreen();
+      return;
+    }
+    if (devPreviewOverlay === 'guide') {
+      this.render();
+      this.openOnboardingGuide({ initialStep: devGuideStep, isReplay: false });
+      return;
+    }
+
+    // Arranque en frío: si el usuario tiene PIN y no está en guía inicial obligatoria, pedir PIN/huella ANTES de mostrar datos
+    if (
+      !devSkipColdStartLock &&
+      appSessionLock.shouldRequireColdStartLock({
+        hasPin,
+        onboardingActive: onboardingEntry.mode === 'mandatory_flow',
+      })
+    ) {
+      await this.triggerLockScreen();
     }
 
     this.render();
 
+    // Instalación nueva sin PIN ni datos: iniciar guía de bienvenida con Michito explorador
+    if (onboardingEntry.mode === 'mandatory_flow') {
+      this.openOnboardingGuide({
+        initialStep: onboardingEntry.resumeStep,
+        isReplay: false,
+      });
+    }
+
     // Sincronización silenciosa al abrir la app (sin bloquear el arranque ni abrir pantallas)
     void this.runStartupBackgroundTasks();
+  }
+
+  private showInactivityWarningForPreview(): void {
+    const deadline = Date.now() + APP_CONFIG.INACTIVITY_COUNTDOWN_MS;
+    this.inactivityOverlay.show({
+      getRemainingSeconds: () => Math.max(0, Math.ceil((deadline - Date.now()) / 1000)),
+      onExtend: () => {
+        appSessionLock.extendSession();
+      },
+      onLockAndMinimize: () => {
+        void this.lockAndMinimize();
+      },
+    });
+  }
+
+  private setupBackNavigation(): void {
+    if (typeof window !== 'undefined' && typeof window.history?.replaceState === 'function') {
+      try {
+        // Estado base + centinela para capturar el botón atrás del navegador/WebView
+        window.history.replaceState({ gatsbyRoot: true, depth: 0 }, '');
+        window.history.pushState({ gatsbyGuard: true, depth: 1 }, '');
+      } catch {
+        // Entornos restringidos
+      }
+
+      window.addEventListener('popstate', () => {
+        if (this.ignoreNextPopstate) {
+          this.ignoreNextPopstate = false;
+          return;
+        }
+        this.handleBackAction();
+        // Reponer el centinela si seguimos dentro de la app
+        try {
+          window.history.pushState(
+            { gatsbyGuard: true, depth: this.navStack.length },
+            '',
+          );
+        } catch {
+          // Ignorar
+        }
+      });
+    }
+
+    subscribeNativeBackButton(() => {
+      this.handleBackAction();
+    });
+  }
+
+  private pushBrowserHistoryEntry(screen: WindowId): void {
+    if (typeof window === 'undefined' || typeof window.history?.pushState !== 'function') return;
+    try {
+      window.history.pushState({ gatsbyScreen: screen, depth: this.navStack.length }, '');
+    } catch {
+      // Ignorar
+    }
+  }
+
+  private showExitHintToast(): void {
+    if (this.backToastTimer !== null) {
+      window.clearTimeout(this.backToastTimer);
+      this.backToastTimer = null;
+    }
+    if (!this.backToastEl) {
+      this.backToastEl = document.createElement('div');
+      this.backToastEl.className = 'ra-back-toast';
+      this.backToastEl.setAttribute('role', 'status');
+      this.backToastEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(this.backToastEl);
+    }
+    this.backToastEl.textContent = tr('nav.backAgainToExit');
+    this.backToastEl.classList.add('is-visible');
+    this.backToastTimer = window.setTimeout(() => {
+      if (this.backToastEl) {
+        this.backToastEl.classList.remove('is-visible');
+      }
+      this.backToastTimer = null;
+    }, APP_CONFIG.BACK_EXIT_CONFIRM_MS);
+  }
+
+  private handleBackAction(): void {
+    const current = this.getCurrentScreen();
+    const outcome = appBackStack.handleBack({
+      stackDepth: this.navStack.length,
+      isAtPrimaryRoot: current === 'resumen',
+    });
+
+    switch (outcome.action) {
+      case 'noop':
+      case 'closed_layer':
+        return;
+      case 'pop_screen':
+        soundService.playClick();
+        this.lastTransitionDirection = 'back';
+        this.popCurrentScreen();
+        return;
+      case 'go_root':
+        soundService.playClick();
+        this.lastTransitionDirection = 'back';
+        this.navStack = ['resumen'];
+        this.render();
+        return;
+      case 'warn_exit':
+        this.showExitHintToast();
+        return;
+      case 'minimize':
+        void minimizeAppSafely();
+        return;
+    }
+  }
+
+  private setupSessionSecurityListeners(): void {
+    // 1. Segundo plano >30 s (o reloj hacia atrás) -> exigir PIN/huella al volver
+    subscribeAppStateChanges((isActive) => {
+      if (!this.snapshot) return;
+      appSessionLock.setLockEnabled(hasConfiguredPin(this.snapshot.settings));
+
+      if (!isActive) {
+        appSessionLock.onEnterBackground();
+      } else {
+        const res = appSessionLock.onReturnForeground();
+        if (res.shouldLock) {
+          this.inactivityOverlay.hide();
+          void this.triggerLockScreen();
+        }
+      }
+    });
+
+    // 2. Actividad del usuario (reinicia el contador de 30 s)
+    const onUserActivity = () => {
+      appSessionLock.recordActivity();
+    };
+    const activityEvents = ['pointerdown', 'touchstart', 'scroll', 'keydown'] as const;
+    for (const evt of activityEvents) {
+      window.addEventListener(evt, onUserActivity, { passive: true, capture: true });
+    }
+
+    // 3. Evaluación periódica de inactividad (cuenta regresiva siempre basada en deadline)
+    if (this.inactivityPollTimer !== null) {
+      window.clearInterval(this.inactivityPollTimer);
+    }
+    this.inactivityPollTimer = window.setInterval(() => {
+      if (!this.snapshot) return;
+      appSessionLock.setLockEnabled(hasConfiguredPin(this.snapshot.settings));
+      const tick = appSessionLock.evaluateInactivity();
+      if (tick.phase === 'warning' && !this.inactivityOverlay.isOpen()) {
+        this.inactivityOverlay.show({
+          getRemainingSeconds: () => {
+            const deadline = appSessionLock.getWarningDeadlineMs();
+            if (deadline === null) return 0;
+            return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+          },
+          onExtend: () => {
+            appSessionLock.extendSession();
+          },
+          onLockAndMinimize: () => {
+            void this.lockAndMinimize();
+          },
+        });
+      } else if (tick.shouldLockAndMinimize) {
+        this.inactivityOverlay.hide();
+        void this.lockAndMinimize();
+      }
+    }, 1000);
+  }
+
+  private async lockAndMinimize(): Promise<void> {
+    this.inactivityOverlay.hide();
+    const lockTask = this.triggerLockScreen();
+    await minimizeAppSafely();
+    await lockTask;
+  }
+
+  private async triggerLockScreen(): Promise<void> {
+    if (!this.snapshot || !hasConfiguredPin(this.snapshot.settings)) {
+      appSessionLock.markUnlocked();
+      return;
+    }
+    if (this.lockPromise || isPinLockScreenOpen()) {
+      return this.lockPromise ?? Promise.resolve();
+    }
+
+    closeAnyOpenCategoryDropdown();
+    appSessionLock.markLocked();
+
+    const freshSettings = await this.store.getSettings();
+    this.lockPromise = showPinLockScreen(freshSettings, {
+      store: this.store,
+      appRoot: this.root,
+    }).finally(() => {
+      this.lockPromise = null;
+      appSessionLock.markUnlocked();
+    });
+
+    await this.lockPromise;
+    await this.loadSnapshot();
+  }
+
+  openOnboardingGuide(options?: { initialStep?: number; isReplay?: boolean }): void {
+    showOnboardingGuide({
+      app: this,
+      initialStep: options?.initialStep ?? 0,
+      isReplay: options?.isReplay ?? false,
+      onComplete: async () => {
+        await this.loadSnapshot();
+        appSessionLock.setLockEnabled(hasConfiguredPin(this.snapshot.settings));
+        this.navStack = ['resumen'];
+        this.render();
+      },
+    });
   }
 
   private async runStartupBackgroundTasks(): Promise<void> {
@@ -230,6 +506,7 @@ export class RetroAzulApp implements AppController {
 
     setActivePetId(settings.petId);
     initLocaleFromSettings(settings.language);
+    appSessionLock.setLockEnabled(hasConfiguredPin(settings));
 
     this.snapshot = {
       transactions,
@@ -262,11 +539,14 @@ export class RetroAzulApp implements AppController {
   }
 
   private switchTab(tab: BottomNavTab): void {
+    closeAnyOpenCategoryDropdown();
+    appBackStack.resetRootBackConfirm();
     if (this.getCurrentScreen() === 'nuevo_movimiento') {
       this.editingTxId = null;
       resetTransactionFormDraft();
     }
     this.navStack = [tab];
+    this.pushBrowserHistoryEntry(tab);
     this.render();
   }
 
@@ -275,6 +555,8 @@ export class RetroAzulApp implements AppController {
       return;
     }
     if (this.getCurrentScreen() === id) return;
+    closeAnyOpenCategoryDropdown();
+    appBackStack.resetRootBackConfirm();
     if (id === 'comentarios') {
       resetFeedbackForm();
     }
@@ -286,14 +568,32 @@ export class RetroAzulApp implements AppController {
     } else {
       this.navStack.push(id);
     }
+    this.pushBrowserHistoryEntry(id);
+    this.render();
+  }
+
+  private popCurrentScreen(): void {
+    const current = this.getCurrentScreen();
+    closeAnyOpenCategoryDropdown();
+    if (current === 'nuevo_movimiento') {
+      this.editingTxId = null;
+      resetTransactionFormDraft();
+    }
+    if (this.navStack.length > 1) {
+      this.navStack.pop();
+    } else {
+      this.navStack = ['resumen'];
+    }
     this.render();
   }
 
   closeWindow(id: WindowId): void {
+    closeAnyOpenCategoryDropdown();
     if (id === 'nuevo_movimiento') {
       this.editingTxId = null;
       resetTransactionFormDraft();
     }
+    this.lastTransitionDirection = 'back';
     if (this.navStack.length > 1) {
       this.navStack.pop();
     } else {
@@ -334,6 +634,8 @@ export class RetroAzulApp implements AppController {
         : (`screen.${current}` as MessageKey);
     const title = tr(titleKey);
     const showFab = current === 'resumen' || current === 'movimientos';
+    const isBackTransition = this.lastTransitionDirection === 'back';
+    this.lastTransitionDirection = 'none';
 
     this.root.innerHTML = `
       <div class="ra-app">
@@ -354,7 +656,7 @@ export class RetroAzulApp implements AppController {
           >${escapeHtml(APP_CONFIG.APP_NAME.toUpperCase())}</button>
         </header>
 
-        <main class="ra-main${showFab ? ' has-fab' : ''}" data-screen-body></main>
+        <main class="ra-main${showFab ? ' has-fab' : ''}${isBackTransition ? ' ra-screen-back-enter' : ''}" data-screen-body></main>
 
         ${
           showFab
@@ -435,8 +737,8 @@ export class RetroAzulApp implements AppController {
 
   private wireChromeEvents(current: WindowId): void {
     this.root.querySelector('[data-action="go-back"]')?.addEventListener('click', () => {
-      soundService.playClick();
-      this.closeWindow(current);
+      // La flecha ← de la barra superior ejecuta exactamente el mismo flujo que el gesto atrás
+      this.handleBackAction();
     });
 
     this.root.querySelector('[data-action="open-menu"]')?.addEventListener('click', () => {

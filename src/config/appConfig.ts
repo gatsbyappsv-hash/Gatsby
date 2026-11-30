@@ -3,8 +3,8 @@ const SITE_URL = 'https://gatsbyappsv-hash.github.io/Gatsby/';
 export const APP_CONFIG = {
   APP_NAME: 'Gatsby',
   APP_ID: 'sv.personal.nombreapp',
-  APP_VERSION: '1.2.0',
-  APP_VERSION_CODE: 7,
+  APP_VERSION: '1.3.0',
+  APP_VERSION_CODE: 8,
   CONTACT_EMAIL: 'gatsby.app.sv@gmail.com',
   /**
    * URL base única del sitio oficial en GitHub Pages.
@@ -26,4 +26,12 @@ export const APP_CONFIG = {
   MAX_EMAIL_ACCOUNTS: 3,
   BACKUP_REMINDER_DAYS: 7,
   SCHEMA_VERSION: 3,
+  /** Tiempo en segundo plano antes de exigir PIN/huella al volver (30 s). */
+  BACKGROUND_LOCK_TIMEOUT_MS: 30_000,
+  /** Tiempo sin interacción con la app abierta antes del aviso de expiración (30 s). */
+  INACTIVITY_TIMEOUT_MS: 30_000,
+  /** Duración de la cuenta regresiva en el aviso de inactividad (30 s). */
+  INACTIVITY_COUNTDOWN_MS: 30_000,
+  /** Ventana para confirmar salida con un segundo gesto atrás en la raíz (2 s). */
+  BACK_EXIT_CONFIRM_MS: 2_000,
 } as const;

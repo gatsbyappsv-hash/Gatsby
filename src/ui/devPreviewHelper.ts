@@ -7,9 +7,17 @@ import {
   getTodayElSalvador,
 } from '../domain/payPeriod';
 import type { IFinanceStore } from '../repositories/interfaces';
+import { generateSalt, hashPin } from '../services/securityService';
 import type { TeachModeEmailSample } from '../services/gmailSyncService';
 import type { WindowId } from './types';
 import { openTeachModeWithSamplesForDev } from './views/banksView';
+import { openPinChangeFormForDev } from './views/settingsView';
+
+export interface DevPreviewResult {
+  screen: WindowId | null;
+  overlay?: 'none' | 'inactivity' | 'lock' | 'guide';
+  guideStep?: number;
+}
 
 function buildDemoSamples(): TeachModeEmailSample[] {
   const nowIso = getNowIsoElSalvador();
@@ -72,7 +80,7 @@ function buildDemoSamples(): TeachModeEmailSample[] {
   ];
 }
 
-export async function applyDevPreviewParams(store: IFinanceStore): Promise<WindowId | null> {
+export async function applyDevPreviewParams(store: IFinanceStore): Promise<DevPreviewResult | null> {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   const mode = params.get('devPreview');
@@ -92,16 +100,37 @@ export async function applyDevPreviewParams(store: IFinanceStore): Promise<Windo
   const prevDay2 = formatYmdIso(addDays(prevPeriod.start, 6));
 
   const settings = await store.getSettings();
+  const wantsPin = mode === 'lock' || mode === 'change_pin';
+  let pinSalt = settings.pinSalt;
+  let pinHash = settings.pinHash;
+  let pinEnabled = settings.pinEnabled;
+  if (wantsPin && (!pinEnabled || !pinHash || !pinSalt)) {
+    pinSalt = generateSalt();
+    pinHash = await hashPin('1234', pinSalt);
+    pinEnabled = true;
+  }
   await store.saveSettings({
     ...settings,
     language: langParam === 'en' ? 'en' : 'es',
     periodMode: 'biweekly',
     paydayStart1: 1,
     paydayStart2: 16,
+    pinEnabled: mode === 'guide' ? false : pinEnabled,
+    pinSalt: mode === 'guide' ? null : pinSalt,
+    pinHash: mode === 'guide' ? null : pinHash,
+    onboardingCompleted: mode === 'guide' ? false : true,
+    onboardingOptionalPromptDismissed: true,
     updatedAt: nowIso,
   });
 
-  if (mode === 'seed' || mode === 'teach_select' || mode === 'teach_spam') {
+  if (
+    mode === 'seed' ||
+    mode === 'teach_select' ||
+    mode === 'teach_spam' ||
+    mode === 'inactivity' ||
+    mode === 'lock' ||
+    mode === 'change_pin'
+  ) {
     const existingAccs = await store.listAccounts();
     if (!existingAccs.some((a) => a.id === 'acc_demo_1')) {
       await store.saveAccount({
@@ -187,7 +216,7 @@ export async function applyDevPreviewParams(store: IFinanceStore): Promise<Windo
     openTeachModeWithSamplesForDev(bankId, buildDemoSamples(), {
       selectionMode: true,
     });
-    return 'bancos';
+    return { screen: 'bancos' };
   }
 
   if (mode === 'teach_spam') {
@@ -197,9 +226,31 @@ export async function applyDevPreviewParams(store: IFinanceStore): Promise<Windo
       selectedSampleId: 'demo_s1',
       spamOpen: true,
     });
-    return 'bancos';
+    return { screen: 'bancos' };
+  }
+
+  if (mode === 'inactivity') {
+    return { screen: 'resumen', overlay: 'inactivity' };
+  }
+
+  if (mode === 'lock') {
+    return { screen: 'resumen', overlay: 'lock' };
+  }
+
+  if (mode === 'guide') {
+    const step = Number.parseInt(params.get('step') ?? '0', 10);
+    return {
+      screen: 'resumen',
+      overlay: 'guide',
+      guideStep: Number.isFinite(step) ? step : 0,
+    };
+  }
+
+  if (mode === 'change_pin') {
+    openPinChangeFormForDev();
+    return { screen: 'config' };
   }
 
   const screen = params.get('screen') as WindowId | null;
-  return screen ?? 'resumen';
+  return { screen: screen ?? 'resumen' };
 }

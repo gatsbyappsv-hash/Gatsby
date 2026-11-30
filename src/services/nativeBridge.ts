@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { appSessionLock } from '../domain/sessionLock';
 
 export interface AppSecurityPlugin {
   setHideInRecents(options: { enabled: boolean }): Promise<void>;
@@ -38,13 +39,15 @@ export async function promptBiometricUnlock(appName: string): Promise<boolean> {
   if (!isNativeAndroid()) {
     return false;
   }
-  try {
-    const res = await NativeSecurity.authenticateBiometric({
-      title: `Desbloquear ${appName}`,
-      subtitle: 'Usa tu huella para abrir tus finanzas',
-    });
-    return Boolean(res.authenticated);
-  } catch {
-    return false;
-  }
+  return appSessionLock.withLockSuppressed('biometric', async () => {
+    try {
+      const res = await NativeSecurity.authenticateBiometric({
+        title: `Desbloquear ${appName}`,
+        subtitle: 'Usa tu huella para abrir tus finanzas',
+      });
+      return Boolean(res.authenticated);
+    } catch {
+      return false;
+    }
+  });
 }

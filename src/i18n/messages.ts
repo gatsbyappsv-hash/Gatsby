@@ -483,8 +483,67 @@ export const ES_MESSAGES = {
   'lock.prompt': 'Ingresa tu PIN.',
   'lock.pinAria': 'PIN',
   'lock.wrongPin': 'PIN incorrecto.',
+  'lock.lockoutMsg': 'Demasiados intentos. Espera {time} para intentar de nuevo.',
   'lock.unlockBtn': 'Entrar',
   'lock.biometricBtn': 'Usar huella',
+
+  // Navegación atrás (v1.3.0)
+  'nav.backAgainToExit': 'Desliza otra vez para salir',
+
+  // Selector de categorías (v1.3.0)
+  'txForm.chooseCategory': 'Elegir categoría',
+
+  // Aviso de inactividad (v1.3.0)
+  'inactivity.title': 'Tu sesión está por expirar',
+  'inactivity.subtitle': 'Por seguridad, Gatsby se bloqueará al terminar la cuenta.',
+  'inactivity.extendBtn': 'Extender sesión',
+  'inactivity.lockBtn': 'Bloquear app',
+
+  // Cambio seguro de PIN y guía en Ajustes (v1.3.0)
+  'settings.replayGuide': 'Ver guía de nuevo',
+  'settings.currentPin': 'PIN actual',
+  'settings.wrongCurrentPin': 'El PIN actual no coincide.',
+  'settings.pinSameAsCurrent': 'El nuevo PIN no puede ser igual al actual.',
+  'settings.pinUpdatedMsg': 'Tu PIN se actualizó correctamente.',
+  'settings.pinMandatoryNote': 'Tu PIN protege tus finanzas locales y no puede desactivarse.',
+  'settings.confirmPinToDisableBio': 'Ingresa tu PIN actual para desactivar la huella.',
+
+  // Guía de bienvenida con Michito explorador (v1.3.0)
+  'guide.title': 'Guía de bienvenida',
+  'guide.stepCounter': 'Paso {current} de {total}',
+  'guide.startBtn': 'Comenzar',
+  'guide.nextBtn': 'Siguiente',
+  'guide.skipBtn': 'Omitir',
+  'guide.enterSummary': 'Entrar al Resumen',
+  'guide.optionalPrompt': '¿Quieres ver la guía rápida de Gatsby?',
+  'guide.optionalOpenBtn': 'Ver guía',
+  'guide.optionalDismissBtn': 'Ahora no',
+  'guide.step1Title': '¡Hola! Soy Michito',
+  'guide.step1Speech': 'Bienvenido a Gatsby. Todo lo que registres se queda 100 % en tu teléfono.',
+  'guide.step1Point1': 'Tus finanzas y correos nunca salen de tu dispositivo.',
+  'guide.step1Point2': 'Sin servidores propios, sin anuncios ni cuentas externas.',
+  'guide.step1Point3': 'Te guiaré en pocos pasos para dejar todo listo.',
+  'guide.step2Title': 'Protege tu app con PIN',
+  'guide.step2Speech': 'Crea un PIN de 4 a 6 dígitos. Solo este paso es obligatorio.',
+  'guide.pinHint': 'Usa 4 a 6 números fáciles de recordar para ti.',
+  'guide.createPinBtn': 'Guardar PIN',
+  'guide.pinAlreadySet': 'Tu PIN ya está activo y guardado de forma segura.',
+  'guide.enableBiometric': 'Activar desbloqueo con huella (opcional)',
+  'guide.pinRequiredMsg': 'Crea tu PIN para poder continuar.',
+  'guide.pinFormatErr': 'El PIN debe tener entre 4 y 6 números.',
+  'guide.pinMismatchErr': 'Los dos PIN no coinciden.',
+  'guide.step3Title': 'Idioma y periodo',
+  'guide.step3Speech': 'Elige cómo quieres ver Gatsby y si llevas tu control por quincena o por mes.',
+  'guide.step3Hint': 'Puedes ajustar los días exactos luego en Configuración.',
+  'guide.step4Title': 'Conecta tu Gmail',
+  'guide.step4Speech': 'Puedes conectar hasta 3 cuentas de Gmail en solo lectura para detectar avisos bancarios.',
+  'guide.step5Title': 'Tus bancos y tarjetas',
+  'guide.step5Speech': 'Agrega tus tarjetas o cuentas con su estilo pixel art, o hazlo después.',
+  'guide.step6Title': '¿Tienes metas?',
+  'guide.step6Speech': 'Que no se pierdan tus planes: crea tu primera meta de ahorro si quieres.',
+  'guide.step7Title': '¡Listo!',
+  'guide.step7Speech': 'Ya estás listo para usar Gatsby. Yo te acompaño en el Resumen.',
+  'guide.step7Body': 'Puedes volver a abrir esta guía cuando quieras desde Configuración → Ver guía de nuevo.',
 } as const;
 
 export type MessageKey = keyof typeof ES_MESSAGES;
@@ -974,6 +1033,65 @@ export const EN_MESSAGES: Record<MessageKey, string> = {
   'lock.prompt': 'Enter your PIN.',
   'lock.pinAria': 'PIN',
   'lock.wrongPin': 'Incorrect PIN.',
+  'lock.lockoutMsg': 'Too many attempts. Wait {time} before trying again.',
   'lock.unlockBtn': 'Unlock',
   'lock.biometricBtn': 'Use fingerprint',
+
+  // Back navigation (v1.3.0)
+  'nav.backAgainToExit': 'Swipe again to exit',
+
+  // Category dropdown (v1.3.0)
+  'txForm.chooseCategory': 'Choose category',
+
+  // Inactivity warning (v1.3.0)
+  'inactivity.title': 'Your session is about to expire',
+  'inactivity.subtitle': 'For security, Gatsby will lock when the countdown ends.',
+  'inactivity.extendBtn': 'Extend session',
+  'inactivity.lockBtn': 'Lock app',
+
+  // Secure PIN change & guide in Settings (v1.3.0)
+  'settings.replayGuide': 'View guide again',
+  'settings.currentPin': 'Current PIN',
+  'settings.wrongCurrentPin': 'Current PIN does not match.',
+  'settings.pinSameAsCurrent': 'New PIN cannot be the same as the current PIN.',
+  'settings.pinUpdatedMsg': 'Your PIN was updated successfully.',
+  'settings.pinMandatoryNote': 'Your PIN protects your local finances and cannot be disabled.',
+  'settings.confirmPinToDisableBio': 'Enter your current PIN to turn off fingerprint unlock.',
+
+  // Welcome guide with Explorer Michito (v1.3.0)
+  'guide.title': 'Welcome guide',
+  'guide.stepCounter': 'Step {current} of {total}',
+  'guide.startBtn': 'Get started',
+  'guide.nextBtn': 'Next',
+  'guide.skipBtn': 'Skip',
+  'guide.enterSummary': 'Go to Summary',
+  'guide.optionalPrompt': 'Want to see the quick Gatsby guide?',
+  'guide.optionalOpenBtn': 'View guide',
+  'guide.optionalDismissBtn': 'Not now',
+  'guide.step1Title': 'Hi! I am Michito',
+  'guide.step1Speech': 'Welcome to Gatsby. Everything you track stays 100% on your phone.',
+  'guide.step1Point1': 'Your finances and emails never leave your device.',
+  'guide.step1Point2': 'No custom servers, no ads, and no external accounts.',
+  'guide.step1Point3': 'I will walk you through a few quick steps.',
+  'guide.step2Title': 'Protect your app with a PIN',
+  'guide.step2Speech': 'Create a 4 to 6 digit PIN. Only this step is required.',
+  'guide.pinHint': 'Choose 4 to 6 digits you can easily remember.',
+  'guide.createPinBtn': 'Save PIN',
+  'guide.pinAlreadySet': 'Your PIN is already active and stored securely.',
+  'guide.enableBiometric': 'Enable fingerprint unlock (optional)',
+  'guide.pinRequiredMsg': 'Create your PIN before continuing.',
+  'guide.pinFormatErr': 'PIN must be 4 to 6 digits.',
+  'guide.pinMismatchErr': 'Both PIN entries must match.',
+  'guide.step3Title': 'Language & period',
+  'guide.step3Speech': 'Pick your language and whether you budget biweekly or monthly.',
+  'guide.step3Hint': 'You can fine-tune exact days anytime in Settings.',
+  'guide.step4Title': 'Connect your Gmail',
+  'guide.step4Speech': 'Connect up to 3 Gmail accounts (read-only) to detect bank alerts locally.',
+  'guide.step5Title': 'Your banks & cards',
+  'guide.step5Speech': 'Add your cards or accounts in pixel art now, or skip for later.',
+  'guide.step6Title': 'Got savings goals?',
+  'guide.step6Speech': 'Keep your goals front and center: create your first one if you like.',
+  'guide.step7Title': 'All set!',
+  'guide.step7Speech': 'You are ready to use Gatsby. I will be waiting on your Summary.',
+  'guide.step7Body': 'You can replay this guide anytime from Settings → View guide again.',
 };

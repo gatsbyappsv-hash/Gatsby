@@ -17,9 +17,11 @@ import {
 import { soundService } from '../../services/soundService';
 import {
   renderBoton,
+  renderCategoryDropdown,
   renderGloboMichito,
   renderPanelHundido,
   renderTarjeta,
+  wireCategoryDropdown,
 } from '../components/index';
 import { escapeHtml } from '../dom';
 import type { AppController } from '../types';
@@ -160,16 +162,16 @@ export function renderTransactionsView(container: HTMLElement, app: AppControlle
               </div>
               <div class="ra-field">
                 <label class="ra-label" for="f-cat">${escapeHtml(tr('txList.category'))}</label>
-                <select id="f-cat" class="ra-select" data-filter="categoryId">
-                  <option value="ALL"${filters.categoryId === 'ALL' ? ' selected' : ''}>${escapeHtml(tr('txList.all'))}</option>
-                  <option value="NONE"${filters.categoryId === 'NONE' ? ' selected' : ''}>${escapeHtml(tr('common.noCategory'))}</option>
-                  ${snap.categories
-                    .map(
-                      (c) =>
-                        `<option value="${escapeHtml(c.id)}"${filters.categoryId === c.id ? ' selected' : ''}>${escapeHtml(getCategoryDisplayName(c))}</option>`,
-                    )
-                    .join('')}
-                </select>
+                ${renderCategoryDropdown({
+                  id: 'f-cat',
+                  categories: snap.categories,
+                  selectedValue: filters.categoryId,
+                  extraOptions: [
+                    { value: 'ALL', primary: tr('txList.all'), secondary: null, icon: 'cat-otros' },
+                    { value: 'NONE', primary: tr('common.noCategory'), secondary: null, icon: 'folder' },
+                  ],
+                  ariaLabel: tr('txList.category'),
+                })}
               </div>
               <div class="ra-field">
                 <label class="ra-label" for="f-acc">${escapeHtml(tr('txList.account'))}</label>
@@ -297,12 +299,10 @@ export function renderTransactionsView(container: HTMLElement, app: AppControlle
       filters.dateTo = (e.target as HTMLInputElement).value;
       renderTransactionsView(container, app);
     });
-  container
-    .querySelector<HTMLSelectElement>('[data-filter="categoryId"]')
-    ?.addEventListener('change', (e) => {
-      filters.categoryId = (e.target as HTMLSelectElement).value;
-      renderTransactionsView(container, app);
-    });
+  wireCategoryDropdown(container, 'f-cat', (val) => {
+    filters.categoryId = val || 'ALL';
+    renderTransactionsView(container, app);
+  });
   container
     .querySelector<HTMLSelectElement>('[data-filter="accountId"]')
     ?.addEventListener('change', (e) => {

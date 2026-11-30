@@ -16,10 +16,9 @@ import {
 } from '../../domain/types';
 import { getCategoryDisplayName, getTxTypeLabel, tr } from '../../i18n/i18n';
 import { soundService } from '../../services/soundService';
-import { renderBoton, renderTarjeta } from '../components/index';
+import { renderBoton, renderCategoryDropdown, renderTarjeta, wireCategoryDropdown } from '../components/index';
 import { showAlertDialog, showConfirmDialog } from '../dialogs';
 import { escapeHtml, generateId } from '../dom';
-import { getCategoryIconName, renderPixelIcon } from '../icons';
 import type { AppController } from '../types';
 
 interface FormDraft {
@@ -115,9 +114,11 @@ export function renderTransactionFormView(container: HTMLElement, app: AppContro
   const canRememberRule = draft.merchant.trim().length > 0 && draft.categoryId !== null;
 
   container.innerHTML = `
-    <div class="ra-amount-display" data-amount-display aria-label="${escapeHtml(tr('txForm.amountAria'))}">${escapeHtml(displayAmount)}</div>
+    <div class="ra-amount-sticky">
+      <div class="ra-amount-display" data-amount-display aria-label="${escapeHtml(tr('txForm.amountAria'))}">${escapeHtml(displayAmount)}</div>
+    </div>
 
-    <div class="ra-keypad" aria-label="${escapeHtml(tr('txForm.keypadAria'))}">
+    <div class="ra-keypad ra-keypad-compact" aria-label="${escapeHtml(tr('txForm.keypadAria'))}">
       ${['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'BACK']
         .map(
           (k) => `
@@ -131,26 +132,21 @@ export function renderTransactionFormView(container: HTMLElement, app: AppContro
 
     ${renderTarjeta({
       eyebrow: tr('txForm.categoryLabel'),
-      content: `
-        <div class="ra-cat-grid">
-          ${snap.categories
-            .map((cat) => {
-              const label = getCategoryDisplayName(cat);
-              return `
-                <button
-                  type="button"
-                  class="ra-cat-btn${draft.categoryId === cat.id ? ' is-selected' : ''}"
-                  data-pick-cat="${escapeHtml(cat.id)}"
-                  title="${escapeHtml(label)}"
-                >
-                  ${renderPixelIcon(getCategoryIconName(cat.id), 20)}
-                  <span>${escapeHtml(label)}</span>
-                </button>
-              `;
-            })
-            .join('')}
-        </div>
-      `,
+      content: renderCategoryDropdown({
+        id: 'tx-category',
+        categories: snap.categories,
+        selectedValue: draft.categoryId ?? '',
+        placeholder: tr('txForm.chooseCategory'),
+        extraOptions: [
+          {
+            value: '',
+            primary: tr('txForm.noCategoryOption'),
+            secondary: null,
+            icon: 'folder',
+          },
+        ],
+        ariaLabel: tr('txForm.categoryLabel'),
+      }),
     })}
 
     <div class="ra-row">
@@ -268,13 +264,9 @@ export function renderTransactionFormView(container: HTMLElement, app: AppContro
     });
   });
 
-  container.querySelectorAll<HTMLButtonElement>('[data-pick-cat]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      soundService.playClick();
-      const catId = btn.dataset.pickCat ?? null;
-      draft.categoryId = draft.categoryId === catId ? null : catId;
-      renderTransactionFormView(container, app);
-    });
+  wireCategoryDropdown(container, 'tx-category', (val) => {
+    draft.categoryId = val || null;
+    renderTransactionFormView(container, app);
   });
 
   container.querySelector('[data-action="toggle-details"]')?.addEventListener('click', () => {

@@ -6,10 +6,12 @@ import {
 import { getConnectedGmailAccounts } from '../../domain/gmailAccounts';
 import { evaluateMichitoStatus } from '../../domain/michitoMood';
 import { formatCentsToUsd } from '../../domain/money';
+import { evaluateOnboardingEntry } from '../../domain/onboarding';
 import {
   diffDays,
   extractTimeHmFromIso,
   formatYmdIso,
+  getNowIsoElSalvador,
   getPayPeriodConfigFromSettings,
   getPayPeriodForDate,
   getTodayElSalvador,
@@ -178,6 +180,19 @@ export function renderSummaryView(container: HTMLElement, app: AppController): v
 
   const dayUnit = daysRemaining === 1 ? tr('common.daySingular') : tr('common.dayPlural');
 
+  const onboardingDecision = evaluateOnboardingEntry(snap);
+  const optionalGuideBannerHtml = onboardingDecision.showOptionalPrompt
+    ? `
+      <div class="ra-banner" data-optional-guide-banner>
+        <span>${escapeHtml(tr('guide.optionalPrompt'))}</span>
+        <div class="ra-row" style="gap:6px;flex-shrink:0">
+          ${renderBoton({ label: tr('guide.optionalOpenBtn'), variant: 'secondary', attrs: 'data-action="open-optional-guide"' })}
+          <button type="button" class="ra-btn-ghost" data-action="dismiss-optional-guide">${escapeHtml(tr('guide.optionalDismissBtn'))}</button>
+        </div>
+      </div>
+    `
+    : '';
+
   container.innerHTML = `
     <div class="ra-row-between">
       <div>
@@ -191,6 +206,8 @@ export function renderSummaryView(container: HTMLElement, app: AppController): v
         attrs: `data-action="manual-refresh"${manualRefreshing ? ' aria-busy="true"' : ''}`,
       })}
     </div>
+
+    ${optionalGuideBannerHtml}
 
     ${reconnectBannerHtml}
 
@@ -259,6 +276,29 @@ export function renderSummaryView(container: HTMLElement, app: AppController): v
       content: latestListHtml,
     })}
   `;
+
+  container.querySelector('[data-action="open-optional-guide"]')?.addEventListener('click', async () => {
+    soundService.playClick();
+    const fresh = await app.store.getSettings();
+    await app.store.saveSettings({
+      ...fresh,
+      onboardingOptionalPromptDismissed: true,
+      updatedAt: getNowIsoElSalvador(),
+    });
+    await app.reloadAndRender();
+    app.openOnboardingGuide({ initialStep: 0, isReplay: true });
+  });
+
+  container.querySelector('[data-action="dismiss-optional-guide"]')?.addEventListener('click', async () => {
+    soundService.playClick();
+    const fresh = await app.store.getSettings();
+    await app.store.saveSettings({
+      ...fresh,
+      onboardingOptionalPromptDismissed: true,
+      updatedAt: getNowIsoElSalvador(),
+    });
+    await app.reloadAndRender();
+  });
 
   container.querySelector('[data-action="go-config-reconnect"]')?.addEventListener('click', () => {
     soundService.playClick();

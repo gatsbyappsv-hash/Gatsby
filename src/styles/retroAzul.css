@@ -1918,3 +1918,538 @@ select {
   font-variant-ligatures: none;
   font-feature-settings: "liga" 0, "clig" 0;
 }
+
+/* ============================================================================
+   v1.3.0: Retroceso, Selector de Categorías, Monto visible, Inactividad y Guía
+   ============================================================================ */
+
+/* --- Transición corta al volver (deslizar hacia la derecha, 170 ms) --- */
+@keyframes ra-back-slide-in {
+  from {
+    opacity: 0.72;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.ra-screen-back-enter {
+  animation: ra-back-slide-in 170ms ease-out;
+}
+
+/* --- Aviso breve al pulsar atrás en raíz --- */
+.ra-back-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 10px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 300;
+  background-color: var(--ra-ink);
+  color: var(--ra-white);
+  border: 2px solid var(--ra-white);
+  box-shadow: 2px 2px 0 var(--ra-ink);
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.ra-back-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* --- Monto siempre visible junto al teclado numérico en Registrar gasto --- */
+.ra-amount-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background-color: var(--ra-bg);
+  padding-bottom: 4px;
+}
+
+.ra-keypad-compact {
+  gap: 6px;
+}
+
+.ra-keypad-compact .ra-key {
+  min-height: 46px;
+  padding: 8px 4px;
+  font-size: 18px;
+}
+
+/* --- Selector desplegable pixel art de categorías --- */
+.ra-cat-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.ra-cat-dropdown-trigger {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  background-color: var(--ra-white);
+  color: var(--ra-text);
+  border: var(--ra-border);
+  border-radius: var(--ra-radius);
+  box-shadow: inset 1px 1px 0 var(--ra-gray-inset);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.ra-cat-dropdown-trigger.is-placeholder .ra-cat-dropdown-primary {
+  color: var(--ra-muted);
+  font-weight: 500;
+}
+
+.ra-cat-dropdown-trigger-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ra-cat-dropdown-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  color: var(--ra-accent);
+}
+
+.ra-cat-dropdown-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.ra-cat-dropdown-primary {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ra-text);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-cat-dropdown-secondary {
+  font-size: 12px;
+  color: var(--ra-muted);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ra-cat-dropdown-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--ra-text);
+  transition: transform 140ms ease;
+}
+
+.ra-cat-dropdown.is-open .ra-cat-dropdown-chevron {
+  transform: rotate(180deg);
+}
+
+.ra-cat-dropdown-panel {
+  margin-top: 4px;
+  width: 100%;
+  max-height: 276px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: var(--ra-white);
+  border: 2px solid var(--ra-ink);
+  border-radius: var(--ra-radius);
+  box-shadow: 3px 3px 0 var(--ra-ink);
+  display: flex;
+  flex-direction: column;
+  z-index: 40;
+}
+
+.ra-cat-dropdown-panel[hidden] {
+  display: none;
+}
+
+.ra-cat-dropdown-option {
+  appearance: none;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  background-color: var(--ra-white);
+  color: var(--ra-text);
+  border: 0;
+  border-bottom: 1px solid var(--ra-hairline, #d7d9dc);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ra-cat-dropdown-option:last-child {
+  border-bottom: 0;
+}
+
+.ra-cat-dropdown-option:hover,
+.ra-cat-dropdown-option:focus-visible {
+  background-color: #eaf3fb;
+  outline: 2px solid var(--ra-accent);
+  outline-offset: -2px;
+}
+
+.ra-cat-dropdown-option.is-selected {
+  background-color: var(--ra-accent);
+  color: var(--ra-text-on-accent);
+}
+
+.ra-cat-dropdown-option.is-selected .ra-cat-dropdown-icon,
+.ra-cat-dropdown-option.is-selected .ra-cat-dropdown-primary,
+.ra-cat-dropdown-option.is-selected .ra-cat-dropdown-secondary {
+  color: var(--ra-text-on-accent);
+}
+
+.ra-cat-dropdown-option.is-selected .ra-cat-dropdown-secondary {
+  opacity: 0.9;
+}
+
+/* --- Pantalla de aviso de inactividad (identidad Gatsby Retro Azul) --- */
+.ra-inactivity-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  background-color: var(--ra-bg);
+  background-image: var(--ra-scanlines);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+}
+
+.ra-inactivity-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: var(--ra-surface);
+  border: 2px solid var(--ra-ink);
+  box-shadow: 4px 4px 0 var(--ra-ink);
+  border-radius: var(--ra-radius);
+  padding: 24px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.ra-inactivity-brand {
+  font-family: var(--ra-font-pixel);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #2f5bea;
+}
+
+.ra-inactivity-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background-color: var(--ra-white);
+  border: var(--ra-border);
+  border-radius: var(--ra-radius);
+  width: 100%;
+}
+
+.ra-inactivity-countdown {
+  font-family: var(--ra-font-pixel);
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ra-ink);
+}
+
+.ra-inactivity-title {
+  margin: 0;
+  font-family: var(--ra-font-pixel);
+  font-size: 20px;
+  color: var(--ra-text);
+}
+
+.ra-inactivity-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ra-muted);
+  line-height: 1.4;
+}
+
+.ra-inactivity-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* --- Guía de bienvenida con Michito guía turístico --- */
+.ra-onboarding-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background-color: var(--ra-bg);
+  background-image: var(--ra-scanlines);
+  display: flex;
+  justify-content: center;
+  overflow-y: auto;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+
+.ra-onboarding-shell {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+}
+
+.ra-onboarding-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.ra-onboarding-step-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ra-muted);
+}
+
+.ra-onboarding-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ra-onboarding-dot {
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--ra-ink);
+  background-color: var(--ra-white);
+}
+
+.ra-onboarding-dot.is-done {
+  background-color: #9bb8f5;
+}
+
+.ra-onboarding-dot.is-active {
+  background-color: var(--ra-accent);
+  transform: scale(1.15);
+}
+
+@keyframes ra-guide-slide-forward {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ra-guide-slide-back {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ra-michito-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes ra-confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(84px);
+  }
+}
+
+.ra-onboarding-card {
+  background-color: var(--ra-surface);
+  border: 2px solid var(--ra-ink);
+  box-shadow: 3px 3px 0 var(--ra-ink);
+  border-radius: var(--ra-radius);
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+}
+
+.ra-onboarding-card.is-enter-forward {
+  animation: ra-guide-slide-forward 180ms ease-out;
+}
+
+.ra-onboarding-card.is-enter-back {
+  animation: ra-guide-slide-back 180ms ease-out;
+}
+
+.ra-guide-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.ra-guide-michito-bounce {
+  flex-shrink: 0;
+  animation: ra-michito-bounce 1.9s ease-in-out infinite;
+}
+
+.ra-guide-bubble {
+  flex: 1;
+  min-width: 0;
+  background-color: var(--ra-white);
+  border: var(--ra-border);
+  border-radius: var(--ra-radius);
+  padding: 10px 12px;
+  box-shadow: 2px 2px 0 var(--ra-ink);
+}
+
+.ra-guide-title {
+  font-family: var(--ra-font-pixel);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ra-accent);
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.ra-guide-speech {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ra-text);
+  line-height: 1.4;
+}
+
+.ra-guide-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ra-guide-bullets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ra-guide-bullet {
+  background-color: var(--ra-white);
+  border: var(--ra-border);
+  border-left: 4px solid var(--ra-accent);
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.ra-guide-embedded {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.ra-pixel-confetti {
+  position: relative;
+  height: 88px;
+  overflow: hidden;
+  background-color: var(--ra-white);
+  border: var(--ra-border);
+  border-radius: var(--ra-radius);
+}
+
+.ra-confetti-sq {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--ra-ink);
+  animation: ra-confetti-fall 1.6s ease-in infinite;
+}
+
+.ra-guide-done-note {
+  font-size: 14px;
+  color: var(--ra-muted);
+  text-align: center;
+  line-height: 1.4;
+}
+
+.ra-onboarding-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ra-onboarding-footer-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ra-screen-back-enter,
+  .ra-onboarding-card.is-enter-forward,
+  .ra-onboarding-card.is-enter-back,
+  .ra-guide-michito-bounce,
+  .ra-confetti-sq {
+    animation: none !important;
+  }
+  .ra-back-toast,
+  .ra-cat-dropdown-chevron {
+    transition: none !important;
+  }
+}

@@ -1,19 +1,19 @@
 {
-  "versionCode": 7,
-  "versionName": "1.2.0",
-  "apkUrl": "https://gatsbyappsv-hash.github.io/Gatsby/gatsby-v1.2.0.apk",
-  "sha256": "d663a6df42f72fab5805216fe753e2397a42577e94a172631f66e63049a0a357",
+  "versionCode": 8,
+  "versionName": "1.3.0",
+  "apkUrl": "https://gatsbyappsv-hash.github.io/Gatsby/gatsby-v1.3.0.apk",
+  "sha256": "2ce417a354d17b808ce3757ae0e05967c022842f814811dc3cab7ac2cda2d2dd",
   "minVersionCode": 1,
   "notas": {
     "es": [
-      "Nuevo nombre e ícono: Gatsby",
-      "Dashboard por deslizamiento horizontal",
-      "Sitio web oficial y mejoras de privacidad"
+      "Navegación atrás por capas y selector de categorías pixel art",
+      "Bloqueo automático en 30 s, aviso de inactividad y cambio seguro de PIN",
+      "Guía de bienvenida con Michito explorador"
     ],
     "en": [
-      "New name and icon: Gatsby",
-      "Swipe-only Dashboard carousel",
-      "Official website and privacy improvements"
+      "Layered back navigation and pixel-art category dropdown",
+      "Auto-lock after 30 s, inactivity warning, and secure PIN change",
+      "Welcome guide with Explorer Michito"
     ]
   }
 }

@@ -1,3 +1,4 @@
+import { appBackStack } from '../../domain/backStack';
 import { DEFAULT_PET_ID, PETS_CATALOG, resolvePetId, type PetId } from '../../domain/pets';
 import { tr } from '../../i18n/i18n';
 import { soundService } from '../../services/soundService';
@@ -75,6 +76,7 @@ export function maybeShowFirstTimePetHint(root: HTMLElement): void {
 }
 
 export function closePetPickerSheet(): void {
+  appBackStack.remove('pet-picker-sheet');
   if (!activeSheetOverlay) return;
   activeSheetOverlay.remove();
   activeSheetOverlay = null;
@@ -133,11 +135,18 @@ export function openPetPickerSheet(options: OpenPetPickerOptions): void {
 
   const cleanup = (): void => {
     document.removeEventListener('keydown', onKeyDown);
+    appBackStack.remove('pet-picker-sheet');
     if (activeSheetOverlay === overlay) {
       activeSheetOverlay = null;
     }
     overlay.remove();
   };
+
+  appBackStack.push({
+    id: 'pet-picker-sheet',
+    kind: 'sheet',
+    onBack: () => cleanup(),
+  });
 
   overlay.addEventListener('click', (e) => {
     if (e.target === overlay) {

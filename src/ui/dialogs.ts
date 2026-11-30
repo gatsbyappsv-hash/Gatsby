@@ -1,8 +1,11 @@
+import { appBackStack } from '../domain/backStack';
 import { tr } from '../i18n/i18n';
 import { soundService } from '../services/soundService';
 import { renderBoton } from './components/Boton';
 import { escapeHtml } from './dom';
 import { renderPixelIcon, type PixelIconName } from './icons';
+
+let dialogSeq = 0;
 
 export function showConfirmDialog(options: {
   title: string;
@@ -13,6 +16,7 @@ export function showConfirmDialog(options: {
   danger?: boolean;
 }): Promise<boolean> {
   return new Promise((resolve) => {
+    const layerId = `confirm-dialog-${++dialogSeq}`;
     const overlay = document.createElement('div');
     overlay.className = 'ra-modal-overlay';
     overlay.setAttribute('role', 'dialog');
@@ -40,7 +44,24 @@ export function showConfirmDialog(options: {
       </div>
     `;
 
+    let closed = false;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        finish(false);
+      }
+    };
+
+    const removeBackLayer = appBackStack.push({
+      id: layerId,
+      kind: 'modal',
+      onBack: () => finish(false),
+    });
+
     const finish = (value: boolean) => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', onKeyDown);
+      removeBackLayer();
       soundService.playClick();
       overlay.remove();
       resolve(value);
@@ -48,6 +69,7 @@ export function showConfirmDialog(options: {
 
     overlay.querySelector('[data-dialog-ok]')?.addEventListener('click', () => finish(true));
     overlay.querySelector('[data-dialog-cancel]')?.addEventListener('click', () => finish(false));
+    document.addEventListener('keydown', onKeyDown);
 
     document.body.appendChild(overlay);
   });
@@ -60,6 +82,7 @@ export function showAlertDialog(options: {
   icon?: PixelIconName;
 }): Promise<void> {
   return new Promise((resolve) => {
+    const layerId = `alert-dialog-${++dialogSeq}`;
     const overlay = document.createElement('div');
     overlay.className = 'ra-modal-overlay';
     overlay.setAttribute('role', 'alertdialog');
@@ -82,13 +105,31 @@ export function showAlertDialog(options: {
       </div>
     `;
 
+    let closed = false;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        finish();
+      }
+    };
+
+    const removeBackLayer = appBackStack.push({
+      id: layerId,
+      kind: 'modal',
+      onBack: () => finish(),
+    });
+
     const finish = () => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener('keydown', onKeyDown);
+      removeBackLayer();
       soundService.playClick();
       overlay.remove();
       resolve();
     };
 
     overlay.querySelector('[data-dialog-ok]')?.addEventListener('click', finish);
+    document.addEventListener('keydown', onKeyDown);
 
     document.body.appendChild(overlay);
   });

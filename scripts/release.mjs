@@ -281,11 +281,11 @@ function main() {
 
   const notesEs = splitNotes(
     args['notes-es'] || args.notes,
-    'Nuevo nombre e ícono: Gatsby|Dashboard por deslizamiento horizontal|Sitio web oficial y mejoras de privacidad',
+    'Navegación atrás por capas y selector de categorías pixel art|Bloqueo automático en 30 s, aviso de inactividad y cambio seguro de PIN|Guía de bienvenida con Michito explorador',
   );
   const notesEn = splitNotes(
     args['notes-en'],
-    'New name and icon: Gatsby|Swipe-only Dashboard carousel|Official website and privacy improvements',
+    'Layered back navigation and pixel-art category dropdown|Auto-lock after 30 s, inactivity warning, and secure PIN change|Welcome guide with Explorer Michito',
   );
 
   const siteUrl = resolveSiteUrl();

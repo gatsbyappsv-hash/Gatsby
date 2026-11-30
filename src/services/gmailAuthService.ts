@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { APP_CONFIG } from '../config/appConfig';
+import { appSessionLock } from '../domain/sessionLock';
 import { tr } from '../i18n/i18n';
 
 export const GMAIL_READONLY_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
@@ -203,30 +204,32 @@ export async function connectGmailAccount(
     };
   }
 
-  try {
-    const data = await adapter.connectGmail(email);
-    if (!data.accessToken || !data.grantedScopes?.includes(GMAIL_READONLY_SCOPE)) {
+  return appSessionLock.withLockSuppressed('gmail_oauth', async () => {
+    try {
+      const data = await adapter.connectGmail(email);
+      if (!data.accessToken || !data.grantedScopes?.includes(GMAIL_READONLY_SCOPE)) {
+        return {
+          ok: false,
+          code: 'PERMISSION_DENIED',
+          message: getGmailErrorMessage('PERMISSION_DENIED'),
+          diagnostic: 'connectGmail resolvió sin accessToken o sin el scope gmail.readonly.',
+        };
+      }
+      if (adapter.scheduleBackgroundSync) {
+        await adapter.scheduleBackgroundSync(APP_CONFIG.SYNC_INTERVAL_MINUTES).catch(() => {});
+      }
+      return { ok: true, data };
+    } catch (err) {
+      const code = mapNativeAuthError(err);
+      const diagnostic = extractNativeErrorDiagnostic(err);
       return {
         ok: false,
-        code: 'PERMISSION_DENIED',
-        message: getGmailErrorMessage('PERMISSION_DENIED'),
-        diagnostic: 'connectGmail resolvió sin accessToken o sin el scope gmail.readonly.',
+        code,
+        message: getGmailErrorMessage(code),
+        diagnostic,
       };
     }
-    if (adapter.scheduleBackgroundSync) {
-      await adapter.scheduleBackgroundSync(APP_CONFIG.SYNC_INTERVAL_MINUTES).catch(() => {});
-    }
-    return { ok: true, data };
-  } catch (err) {
-    const code = mapNativeAuthError(err);
-    const diagnostic = extractNativeErrorDiagnostic(err);
-    return {
-      ok: false,
-      code,
-      message: getGmailErrorMessage(code),
-      diagnostic,
-    };
-  }
+  });
 }
 
 /**

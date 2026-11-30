@@ -4,7 +4,9 @@ import {
   type RemoteVersionManifest,
   type UpdateRequirement,
 } from '../domain/appUpdate';
+import { appBackStack } from '../domain/backStack';
 import { getNowIsoElSalvador } from '../domain/payPeriod';
+import { appSessionLock } from '../domain/sessionLock';
 import { getLocale, tr } from '../i18n/i18n';
 import type { IFinanceStore } from '../repositories/interfaces';
 import {
@@ -47,13 +49,39 @@ export function showAppUpdatePrompt(params: {
     isMandatory ? tr('update.mandatoryTitle') : tr('update.optionalTitle'),
   );
 
+  let releaseLockSuppression: (() => void) | null = null;
+  const setSuppression = (reason: string | null) => {
+    if (releaseLockSuppression) {
+      releaseLockSuppression();
+      releaseLockSuppression = null;
+    }
+    if (reason) {
+      releaseLockSuppression = appSessionLock.suppressLock(reason);
+    }
+  };
+
   const close = (): void => {
     if (isMandatory) return;
+    setSuppression(null);
+    appBackStack.remove('app-update-modal');
     overlay.remove();
     if (activeUpdateOverlay === overlay) {
       activeUpdateOverlay = null;
     }
   };
+
+  appBackStack.push({
+    id: 'app-update-modal',
+    kind: 'modal',
+    onBack: () => {
+      if (!isMandatory && phase !== 'downloading') {
+        close();
+      } else {
+        // Si es obligatoria o está descargando, volver a registrar la capa para no descartarla
+        appBackStack.push({ id: 'app-update-modal', kind: 'modal', onBack: () => {} });
+      }
+    },
+  });
 
   const render = (): void => {
     const localizedNotes = getManifestNotesForLocale(manifest, getLocale());
@@ -173,6 +201,7 @@ export function showAppUpdatePrompt(params: {
       phase = 'downloading';
       downloadPercent = 5;
       errorMessage = '';
+      setSuppression('update_download');
       render();
 
       const res = await downloadAndInstallApkUpdate({
@@ -184,18 +213,21 @@ export function showAppUpdatePrompt(params: {
       });
 
       if (res.ok) {
+        setSuppression('apk_installer');
         phase = 'done';
         render();
         return;
       }
 
       if (res.code === 'PERMISSION_REQUIRED' && res.filePath) {
+        setSuppression('apk_permission');
         downloadedFilePath = res.filePath;
         phase = 'permission';
         render();
         return;
       }
 
+      setSuppression(null);
       soundService.playAlert();
       errorMessage = res.message;
       phase = 'error';
@@ -204,20 +236,24 @@ export function showAppUpdatePrompt(params: {
 
     overlay.querySelector('[data-upd="open-perm"]')?.addEventListener('click', async () => {
       soundService.playClick();
+      setSuppression('apk_permission');
       await openInstallPermissionSettings();
     });
 
     overlay.querySelector('[data-upd="retry-install"]')?.addEventListener('click', async () => {
       if (!downloadedFilePath) return;
       soundService.playClick();
+      setSuppression('apk_installer');
       const res = await launchInstallerForFile(downloadedFilePath);
       if (res.ok) {
         phase = 'done';
         render();
       } else if (res.code === 'PERMISSION_REQUIRED') {
+        setSuppression('apk_permission');
         errorMessage = res.message;
         render();
       } else {
+        setSuppression(null);
         soundService.playAlert();
         errorMessage = res.message;
         phase = 'error';

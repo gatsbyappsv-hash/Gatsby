@@ -72,4 +72,5 @@ export interface AppController {
   openTransactionForm(txId?: string | null): void;
   getEditingTransactionId(): string | null;
   clearEditingTransaction(): void;
+  openOnboardingGuide(options?: { initialStep?: number; isReplay?: boolean }): void;
 }

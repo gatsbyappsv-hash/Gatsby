@@ -6,15 +6,22 @@ import {
 } from '../../domain/payPeriod';
 import {
   formatDateForLocale,
-  getCategoryDisplayName,
   getTxTypeLabel,
   tr,
 } from '../../i18n/i18n';
 import { soundService } from '../../services/soundService';
-import { renderBoton, renderGloboMichito, renderTarjeta } from '../components/index';
+import {
+  renderBoton,
+  renderCategoryDropdown,
+  renderGloboMichito,
+  renderTarjeta,
+  wireCategoryDropdown,
+} from '../components/index';
 import { showAlertDialog } from '../dialogs';
 import { escapeHtml, generateId } from '../dom';
 import type { AppController } from '../types';
+
+const reviewCategoryDrafts = new Map<string, string>();
 
 export function renderReviewView(container: HTMLElement, app: AppController): void {
   const snap = app.getSnapshot();
@@ -54,16 +61,22 @@ export function renderReviewView(container: HTMLElement, app: AppController): vo
             </div>
 
             <div class="ra-field">
-              <label class="ra-label">${escapeHtml(tr('txForm.categoryLabel'))}</label>
-              <select class="ra-select" data-rev-cat>
-                <option value="">${escapeHtml(tr('txForm.noCategoryOption'))}</option>
-                ${snap.categories
-                  .map(
-                    (c) =>
-                      `<option value="${escapeHtml(c.id)}"${tx.categoryId === c.id ? ' selected' : ''}>${escapeHtml(getCategoryDisplayName(c))}</option>`,
-                  )
-                  .join('')}
-              </select>
+              <label class="ra-label" for="rev-cat-${escapeHtml(tx.id)}">${escapeHtml(tr('txForm.categoryLabel'))}</label>
+              ${renderCategoryDropdown({
+                id: `rev-cat-${tx.id}`,
+                categories: snap.categories,
+                selectedValue: reviewCategoryDrafts.get(tx.id) ?? tx.categoryId ?? '',
+                placeholder: tr('txForm.chooseCategory'),
+                extraOptions: [
+                  {
+                    value: '',
+                    primary: tr('txForm.noCategoryOption'),
+                    secondary: null,
+                    icon: 'folder',
+                  },
+                ],
+                ariaLabel: tr('txForm.categoryLabel'),
+              })}
             </div>
 
             <div class="ra-field">
@@ -107,13 +120,18 @@ export function renderReviewView(container: HTMLElement, app: AppController): vo
     const tx = pending.find((item) => item.id === txId);
     if (!tx) return;
 
+    wireCategoryDropdown(card, `rev-cat-${tx.id}`, (val) => {
+      reviewCategoryDrafts.set(tx.id, val);
+      renderReviewView(container, app);
+    });
+
     card.querySelector('[data-rev-edit]')?.addEventListener('click', () => {
       soundService.playClick();
       app.openTransactionForm(tx.id);
     });
 
     card.querySelector('[data-rev-confirm]')?.addEventListener('click', async () => {
-      const catId = card.querySelector<HTMLSelectElement>('[data-rev-cat]')?.value || null;
+      const catId = (reviewCategoryDrafts.get(tx.id) ?? tx.categoryId ?? '') || null;
       const accId = card.querySelector<HTMLSelectElement>('[data-rev-acc]')?.value || null;
       const remember = card.querySelector<HTMLInputElement>('[data-rev-rule]')?.checked ?? false;
 

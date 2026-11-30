@@ -10,6 +10,11 @@ import {
   getNowIsoElSalvador,
   normalizePaydayConfig,
 } from '../../domain/payPeriod';
+import {
+  appSessionLock,
+  formatCountdownMmSs,
+  getPinLockoutRemainingMs,
+} from '../../domain/sessionLock';
 import type {
   LanguagePreference,
   MailSyncDiagnosticReport,
@@ -37,19 +42,30 @@ import {
   checkBiometricAvailability,
   isNativeAndroid,
 } from '../../services/nativeBridge';
-import { generateSalt, hashPin, isValidPinFormat } from '../../services/securityService';
+import { validateAndBuildPinChange } from '../../services/securityService';
 import { soundService } from '../../services/soundService';
 import { renderBoton, renderPanelHundido, renderTarjeta } from '../components/index';
 import { showAlertDialog, showConfirmDialog, showHourglassOverlay } from '../dialogs';
 import { downloadTextFile, escapeHtml } from '../dom';
+import { showVerifyCurrentPinDialog } from '../lockScreen';
 import type { AppController } from '../types';
 import { showAppUpdatePrompt } from '../updateModal';
 import { clearSummaryRefreshNotice } from './summaryView';
 
 let pinFormOpen = false;
+let pinCurrentValue = '';
 let pinValue1 = '';
 let pinValue2 = '';
+let pinErrorMsg = '';
 let gmailStatusMsg = '';
+
+export function openPinChangeFormForDev(): void {
+  pinFormOpen = true;
+  pinCurrentValue = '';
+  pinValue1 = '';
+  pinValue2 = '';
+  pinErrorMsg = '';
+}
 let isSyncingGmail = false;
 let isCheckingUpdate = false;
 let updateStatusMsg = '';
@@ -305,6 +321,13 @@ export function renderSettingsView(container: HTMLElement, app: AppController): 
         ${updateStatusMsg ? `<div class="ra-muted">${escapeHtml(updateStatusMsg)}</div>` : ''}
 
         ${renderBoton({
+          label: tr('settings.replayGuide'),
+          variant: 'secondary',
+          fullWidth: true,
+          attrs: 'data-action="replay-guide"',
+        })}
+
+        ${renderBoton({
           label: tr('settings.feedback'),
           variant: 'secondary',
           fullWidth: true,
@@ -418,32 +441,56 @@ export function renderSettingsView(container: HTMLElement, app: AppController): 
 
         ${
           s.pinEnabled
-            ? `<button type="button" class="ra-btn-ghost ra-btn-danger-ghost" style="align-self:flex-start;padding-left:0" data-action="disable-pin">${escapeHtml(tr('settings.disablePin'))}</button>`
+            ? `<div class="ra-muted" style="font-size:12px">${escapeHtml(tr('settings.pinMandatoryNote'))}</div>`
             : ''
         }
 
         ${
           pinFormOpen
-            ? renderPanelHundido({
-                content: `
-                  <div style="display:flex;flex-direction:column;gap:10px">
-                    <div class="ra-field">
-                      <label class="ra-label" for="pin-1">${escapeHtml(tr('settings.newPin'))}</label>
-                      <input id="pin-1" type="password" inputmode="numeric" maxlength="6" class="ra-input" value="${escapeHtml(pinValue1)}" data-pin="p1" />
-                    </div>
-                    <div class="ra-field">
-                      <label class="ra-label" for="pin-2">${escapeHtml(tr('settings.confirmPin'))}</label>
-                      <input id="pin-2" type="password" inputmode="numeric" maxlength="6" class="ra-input" value="${escapeHtml(pinValue2)}" data-pin="p2" />
-                    </div>
-                    <div class="ra-row">
-                      <div style="flex:1">
-                        ${renderBoton({ label: tr('settings.savePin'), variant: 'secondary', fullWidth: true, attrs: 'data-action="save-pin"' })}
+            ? (() => {
+                const remMs = getPinLockoutRemainingMs(
+                  {
+                    failedAttempts: s.pinFailedAttempts ?? 0,
+                    lockoutUntilMs: s.pinLockoutUntilMs ?? null,
+                  },
+                  Date.now(),
+                );
+                const isLockedOut = remMs > 0;
+                const bannerText = isLockedOut
+                  ? tr('lock.lockoutMsg', { time: formatCountdownMmSs(Math.ceil(remMs / 1000)) })
+                  : pinErrorMsg;
+                return renderPanelHundido({
+                  content: `
+                    <div style="display:flex;flex-direction:column;gap:10px">
+                      ${bannerText ? `<div class="ra-banner"><span>${escapeHtml(bannerText)}</span></div>` : ''}
+                      ${
+                        s.pinEnabled && s.pinHash
+                          ? `
+                            <div class="ra-field">
+                              <label class="ra-label" for="pin-cur">${escapeHtml(tr('settings.currentPin'))}</label>
+                              <input id="pin-cur" type="password" inputmode="numeric" maxlength="6" class="ra-input" value="${escapeHtml(pinCurrentValue)}" placeholder="••••" ${isLockedOut ? 'disabled' : ''} data-pin="cur" />
+                            </div>
+                          `
+                          : ''
+                      }
+                      <div class="ra-field">
+                        <label class="ra-label" for="pin-1">${escapeHtml(tr('settings.newPin'))}</label>
+                        <input id="pin-1" type="password" inputmode="numeric" maxlength="6" class="ra-input" value="${escapeHtml(pinValue1)}" placeholder="••••" ${isLockedOut ? 'disabled' : ''} data-pin="p1" />
                       </div>
-                      <button type="button" class="ra-btn-ghost" data-action="cancel-pin">${escapeHtml(tr('common.cancel'))}</button>
+                      <div class="ra-field">
+                        <label class="ra-label" for="pin-2">${escapeHtml(tr('settings.confirmPin'))}</label>
+                        <input id="pin-2" type="password" inputmode="numeric" maxlength="6" class="ra-input" value="${escapeHtml(pinValue2)}" placeholder="••••" ${isLockedOut ? 'disabled' : ''} data-pin="p2" />
+                      </div>
+                      <div class="ra-row">
+                        <div style="flex:1">
+                          ${renderBoton({ label: tr('settings.savePin'), variant: 'primary', fullWidth: true, disabled: isLockedOut, attrs: 'data-action="save-pin"' })}
+                        </div>
+                        <button type="button" class="ra-btn-ghost" data-action="cancel-pin">${escapeHtml(tr('common.cancel'))}</button>
+                      </div>
                     </div>
-                  </div>
-                `,
-              })
+                  `,
+                });
+              })()
             : ''
         }
 
@@ -799,6 +846,11 @@ export function renderSettingsView(container: HTMLElement, app: AppController): 
       await app.reloadAndRender();
     });
 
+  container.querySelector('[data-action="replay-guide"]')?.addEventListener('click', () => {
+    soundService.playClick();
+    app.openOnboardingGuide({ initialStep: 0, isReplay: true });
+  });
+
   container
     .querySelector<HTMLInputElement>('[data-setting="biometricEnabled"]')
     ?.addEventListener('change', async (e) => {
@@ -823,9 +875,23 @@ export function renderSettingsView(container: HTMLElement, app: AppController): 
           });
           return;
         }
+      } else if (s.pinEnabled && s.pinHash) {
+        // Desactivar biometría exige confirmar el PIN actual (nunca biometría)
+        const verified = await showVerifyCurrentPinDialog({
+          title: tr('settings.biometric'),
+          message: tr('settings.confirmPinToDisableBio'),
+          settings: s,
+          store: app.store,
+        });
+        if (!verified) {
+          chk.checked = true;
+          await app.reloadAndRender();
+          return;
+        }
       }
+      const fresh = await app.store.getSettings();
       await app.store.saveSettings({
-        ...s,
+        ...fresh,
         biometricEnabled: chk.checked,
         updatedAt: getNowIsoElSalvador(),
       });
@@ -836,69 +902,107 @@ export function renderSettingsView(container: HTMLElement, app: AppController): 
   container.querySelector('[data-action="toggle-pin-form"]')?.addEventListener('click', () => {
     soundService.playClick();
     pinFormOpen = !pinFormOpen;
+    pinCurrentValue = '';
     pinValue1 = '';
     pinValue2 = '';
+    pinErrorMsg = '';
     renderSettingsView(container, app);
   });
 
   container.querySelector('[data-action="cancel-pin"]')?.addEventListener('click', () => {
     soundService.playClick();
     pinFormOpen = false;
+    pinCurrentValue = '';
+    pinValue1 = '';
+    pinValue2 = '';
+    pinErrorMsg = '';
     renderSettingsView(container, app);
   });
 
+  container.querySelector<HTMLInputElement>('[data-pin="cur"]')?.addEventListener('input', (e) => {
+    pinCurrentValue = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
+    (e.target as HTMLInputElement).value = pinCurrentValue;
+  });
   container.querySelector<HTMLInputElement>('[data-pin="p1"]')?.addEventListener('input', (e) => {
     pinValue1 = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
+    (e.target as HTMLInputElement).value = pinValue1;
   });
   container.querySelector<HTMLInputElement>('[data-pin="p2"]')?.addEventListener('input', (e) => {
     pinValue2 = (e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 6);
+    (e.target as HTMLInputElement).value = pinValue2;
   });
 
   container.querySelector('[data-action="save-pin"]')?.addEventListener('click', async () => {
-    if (!isValidPinFormat(pinValue1) || pinValue1 !== pinValue2) {
+    const fresh = await app.store.getSettings();
+    const hasExisting = Boolean(fresh.pinEnabled && fresh.pinHash && fresh.pinSalt);
+    const result = await validateAndBuildPinChange({
+      hasExistingPin: hasExisting,
+      currentSalt: fresh.pinSalt,
+      currentHash: fresh.pinHash,
+      currentPinInput: pinCurrentValue,
+      newPinInput: pinValue1,
+      confirmPinInput: pinValue2,
+      attemptState: {
+        failedAttempts: fresh.pinFailedAttempts ?? 0,
+        lockoutUntilMs: fresh.pinLockoutUntilMs ?? null,
+      },
+      nowMs: Date.now(),
+    });
+
+    if (!result.ok) {
       soundService.playAlert();
-      await showAlertDialog({
-        title: tr('settings.securitySection'),
-        message: tr('lock.wrongPin'),
-        icon: 'warning',
+      await app.store.saveSettings({
+        ...fresh,
+        pinFailedAttempts: result.attemptState.failedAttempts,
+        pinLockoutUntilMs: result.attemptState.lockoutUntilMs,
+        updatedAt: getNowIsoElSalvador(),
       });
+      if (result.code === 'LOCKED_OUT') {
+        pinErrorMsg = tr('lock.lockoutMsg', {
+          time: formatCountdownMmSs(Math.ceil((result.remainingLockoutMs ?? 0) / 1000)),
+        });
+      } else if (result.code === 'WRONG_CURRENT_PIN') {
+        pinCurrentValue = '';
+        pinErrorMsg =
+          result.remainingLockoutMs && result.remainingLockoutMs > 0
+            ? tr('lock.lockoutMsg', {
+                time: formatCountdownMmSs(Math.ceil(result.remainingLockoutMs / 1000)),
+              })
+            : tr('settings.wrongCurrentPin');
+      } else if (result.code === 'SAME_AS_CURRENT') {
+        pinValue1 = '';
+        pinValue2 = '';
+        pinErrorMsg = tr('settings.pinSameAsCurrent');
+      } else if (result.code === 'INVALID_FORMAT') {
+        pinErrorMsg = tr('guide.pinFormatErr');
+      } else {
+        pinErrorMsg = tr('guide.pinMismatchErr');
+      }
+      await app.reloadAndRender();
       return;
     }
 
-    const salt = generateSalt();
-    const hash = await hashPin(pinValue1, salt);
     await app.store.saveSettings({
-      ...s,
+      ...fresh,
       pinEnabled: true,
-      pinSalt: salt,
-      pinHash: hash,
+      pinSalt: result.pinSalt,
+      pinHash: result.pinHash,
+      pinFailedAttempts: 0,
+      pinLockoutUntilMs: null,
       updatedAt: getNowIsoElSalvador(),
     });
     pinFormOpen = false;
+    pinCurrentValue = '';
     pinValue1 = '';
     pinValue2 = '';
+    pinErrorMsg = '';
     soundService.playSave();
     await app.reloadAndRender();
-  });
-
-  container.querySelector('[data-action="disable-pin"]')?.addEventListener('click', async () => {
-    const ok = await showConfirmDialog({
-      title: tr('settings.disablePin'),
-      message: tr('settings.disablePin'),
-      confirmLabel: tr('common.yes'),
-      icon: 'warning',
+    await showAlertDialog({
+      title: tr('settings.securitySection'),
+      message: tr('settings.pinUpdatedMsg'),
+      icon: 'info',
     });
-    if (!ok) return;
-    await app.store.saveSettings({
-      ...s,
-      pinEnabled: false,
-      pinSalt: null,
-      pinHash: null,
-      biometricEnabled: false,
-      updatedAt: getNowIsoElSalvador(),
-    });
-    soundService.playClick();
-    await app.reloadAndRender();
   });
 
   container.querySelector('[data-action="export-json"]')?.addEventListener('click', async () => {
@@ -918,13 +1022,29 @@ export function renderSettingsView(container: HTMLElement, app: AppController): 
     }
   });
 
+  let releaseFilePickerLock: (() => void) | null = null;
+  const clearFilePickerLock = () => {
+    if (releaseFilePickerLock) {
+      releaseFilePickerLock();
+      releaseFilePickerLock = null;
+    }
+  };
+
   const fileInput = container.querySelector<HTMLInputElement>('[data-action="import-json-file"]');
   container.querySelector('[data-action="import-json-trigger"]')?.addEventListener('click', () => {
     soundService.playClick();
+    clearFilePickerLock();
+    releaseFilePickerLock = appSessionLock.suppressLock('file_picker');
+    const onFocusReturn = () => {
+      window.removeEventListener('focus', onFocusReturn);
+      window.setTimeout(clearFilePickerLock, 800);
+    };
+    window.addEventListener('focus', onFocusReturn);
     fileInput?.click();
   });
 
   fileInput?.addEventListener('change', async () => {
+    clearFilePickerLock();
     const file = fileInput.files?.[0];
     if (!file) return;
 
